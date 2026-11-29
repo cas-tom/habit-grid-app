@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5fb">
+  <meta name="description" content="毎日の目標を月間表でチェックする習慣トラッカー">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>まいにちチェック</title>
+  <style>
+    :root { color-scheme: light; --ink:#242338; --muted:#77758b; --line:#e9e7f0; --purple:#6c5ce7; --purple-soft:#efedff; --green:#238a68; --green-soft:#e5f5ee; --paper:#fff; --bg:#f6f5fb; --shadow:0 12px 35px rgba(40,32,85,.07); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .shell { max-width:1120px; margin:0 auto; padding:clamp(16px,3vw,30px); padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:44px; height:44px; border-radius:15px; display:grid; place-items:center; color:white; font-size:23px; background:linear-gradient(135deg,#8678ff,#5d4bd4); box-shadow:0 7px 16px #6c5ce744; }
+    h1 { font-size:clamp(20px,4vw,27px); line-height:1.2; margin:0; letter-spacing:-.04em; }
+    .subtitle { color:var(--muted); font-size:12px; margin-top:4px; }
+    .local-tag { color:var(--green); background:var(--green-soft); border-radius:99px; padding:7px 11px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .panel { background:var(--paper); border:1px solid #efedf5; border-radius:22px; box-shadow:var(--shadow); }
+    .top-panel { padding:18px; margin-bottom:16px; }
+    .month-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .month-nav { display:flex; align-items:center; gap:9px; }
+    .month-nav button { border:1px solid var(--line); background:#fff; border-radius:12px; width:38px; height:38px; color:var(--ink); font-size:20px; }
+    .month-input { border:0; background:transparent; color:var(--ink); font-weight:800; font-size:20px; width:150px; }
+    .month-input:focus { outline:2px solid var(--purple); border-radius:6px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn { border:0; border-radius:12px; padding:10px 14px; font-weight:700; font-size:13px; }
+    .btn-primary { background:var(--purple); color:white; box-shadow:0 5px 12px #6c5ce733; }
+    .btn-light { background:#f3f2f8; color:#514e68; }
+    .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:17px; }
+    .stat { background:#f8f7fc; border-radius:15px; padding:12px 14px; min-width:0; }
+    .stat-label { color:var(--muted); font-size:11px; }
+    .stat-value { font-size:22px; font-weight:850; letter-spacing:-.04em; margin-top:2px; }
+    .stat-value small { font-size:12px; font-weight:700; color:var(--muted); }
+    .progress-track { height:7px; border-radius:99px; background:#e9e7f3; overflow:hidden; margin-top:8px; }
+    .progress-fill { height:100%; width:0; background:linear-gradient(90deg,#8a7cff,#5f50d9); border-radius:99px; transition:width .2s; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:17px 18px 12px; }
+    .section-head h2 { font-size:15px; margin:0; }
+    .hint { color:var(--muted); font-size:11px; }
+    .table-wrap { overflow:auto; border-top:1px solid var(--line); border-radius:0 0 22px 22px; overscroll-behavior-x:contain; }
+    table { border-collapse:separate; border-spacing:0; min-width:100%; width:max-content; }
+    th,td { border-right:1px solid var(--line); border-bottom:1px solid var(--line); text-align:center; height:53px; }
+    thead th { height:64px; background:#fbfaff; position:sticky; top:0; z-index:2; }
+    th:first-child,td:first-child { position:sticky; left:0; z-index:3; width:74px; min-width:74px; background:#fff; border-right:1px solid #e3e0ee; }
+    thead th:first-child { z-index:4; background:#f8f7fc; }
+    th.goal-head { width:112px; min-width:112px; max-width:150px; padding:7px 8px; }
+    .goal-name { display:block; width:100%; border:0; padding:4px 2px; background:transparent; color:#45425d; font-weight:750; font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
+    .goal-count { display:block; color:#9b98aa; font-size:10px; font-weight:600; margin-top:3px; }
+    .delete-goal { border:0; background:transparent; color:#aaa6b8; font-size:11px; padding:3px 8px; }
+    .date-num { font-weight:800; font-size:14px; }
+    .weekday { display:block; font-size:10px; color:#9692a5; margin-top:2px; }
+    tr.today td:first-child { background:#f0eeff; color:var(--purple); }
+    tr.weekend td:first-child .weekday { color:#a08ac4; }
+    td.check-cell { width:112px; min-width:112px; background:#fff; }
+    .check { width:29px; height:29px; border-radius:10px; border:1.5px solid #dedbe9; background:#fff; color:white; display:inline-grid; place-items:center; font-size:17px; line-height:1; transition:transform .12s,background .12s; }
+    .check:active { transform:scale(.9); }
+    .check.done { background:var(--green); border-color:var(--green); box-shadow:0 3px 8px #238a6833; }
+    tr:last-child td { border-bottom:0; }
+    th:last-child,td:last-child { border-right:0; }
+    .empty { padding:28px 18px; text-align:center; color:var(--muted); font-size:13px; }
+    .footer-note { margin:13px 3px 0; color:#8b879a; font-size:11px; line-height:1.7; }
+    .toast { position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); background:#28263b; color:#fff; border-radius:99px; padding:10px 16px; font-size:12px; opacity:0; pointer-events:none; transition:.2s; z-index:10; box-shadow:0 8px 24px #17152c33; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    @media(max-width:560px) {
+      .shell { padding:14px 12px calc(24px + env(safe-area-inset-bottom)); }
+      header { margin-bottom:15px; }
+      .local-tag { font-size:10px; padding:6px 8px; }
+      .top-panel { padding:14px; border-radius:18px; }
+      .month-input { font-size:18px; width:135px; }
+      .stats { gap:7px; }
+      .stat { padding:10px; border-radius:12px; }
+      .stat-value { font-size:19px; }
+      .btn { padding:9px 11px; font-size:12px; }
+      .panel { border-radius:18px; }
+      .section-head { padding:14px 14px 10px; }
+      .hint { font-size:10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">✓</div>
+        <div><h1>まいにちチェック</h1><div class="subtitle">小さな積み重ねを、月のカレンダーに。</div></div>
+      </div>
+      <div class="local-tag">この端末に保存</div>
+    </header>
+
+    <section class="panel top-panel" aria-label="月と達成状況">
+      <div class="month-row">
+        <div class="month-nav">
+          <button id="prevMonth" aria-label="前の月">‹</button>
+          <input id="monthPicker" class="month-input" type="month" aria-label="表示する月">
+          <button id="nextMonth" aria-label="次の月">›</button>
+        </div>
+        <div class="actions">
+          <button id="installApp" class="btn btn-light" hidden>ホーム画面に追加</button>
+          <button id="addGoal" class="btn btn-primary">＋ 目標を追加</button>
+          <button id="resetMonth" class="btn btn-light">今月へ</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">今月の達成率</div><div class="stat-value" id="rate">0<small>%</small></div><div class="progress-track"><div class="progress-fill" id="rateBar"></div></div></div>
+        <div class="stat"><div class="stat-label">チェック数</div><div class="stat-value" id="doneCount">0<small> 回</small></div></div>
+        <div class="stat"><div class="stat-label">目標の数</div><div class="stat-value" id="goalCount">0<small> 個</small></div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2>月間チェック表</h2>
+        <div class="hint">目標名をタップすると編集できるよ</div>
+      </div>
+      <div class="table-wrap" id="tableWrap" tabindex="0" aria-label="月間チェック表。横にスクロールできます">
+        <table id="habitTable"><thead></thead><tbody></tbody></table>
+      </div>
+      <div id="emptyState" class="empty" hidden>まずは「＋ 目標を追加」から、毎日やりたいことを登録しよう 🌱</div>
+    </section>
+    <p class="footer-note">✓ をタップしてチェック。目標名はあとから変更・削除できます。<br>データはこのブラウザ内に保存されます。同じ端末でも別ブラウザには引き継がれません。</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  const parseMonth = (s) => { const [y,m] = s.split('-').map(Number); return new Date(y, m-1, 1); };
+  const daysIn = (d) => new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  const storeKey = 'mainichi-check-v1';
+  let data;
+  try { data = JSON.parse(localStorage.getItem(storeKey) || 'null'); } catch { data = null; }
+  if (!data || !Array.isArray(data.goals) || !data.months) {
+    data = { goals: [
+      {id:'g1', name:'ストレッチ'}, {id:'g2', name:'英語10分'}, {id:'g3', name:'読書'}, {id:'g4', name:'ジム'}, {id:'g5', name:'1000字書く'}
+    ], months:{} };
+  }
+  // 既存データも新しい初期目標に合わせて更新（過去のチェック記録は維持）
+  const exerciseGoal = data.goals.find(g => g.name === '運動');
+  if (exerciseGoal) exerciseGoal.name = 'ジム';
+  if (!data.goals.some(g => g.name === '1000字書く')) data.goals.push({id:'g-writing-1000', name:'1000字書く'});
+  try { localStorage.setItem(storeKey, JSON.stringify(data)); } catch {}
+
+  let deferredInstallPrompt = null;
+  const installButton = $('#installApp');
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) {
+      showToast('ブラウザのメニューから「アプリをインストール」を選んでね');
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => {
+    installButton.hidden = true;
+    showToast('ホーム画面への追加が完了したよ！');
+  });
+
+  let shownMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const weekdays = ['日','月','火','水','木','金','土'];
+  const save = () => { try { localStorage.setItem(storeKey, JSON.stringify(data)); } catch { showToast('保存できませんでした。端末の空き容量を確認してね'); } };
+  const monthData = () => data.months[monthKey(shownMonth)] || (data.months[monthKey(shownMonth)] = {});
+  const isDone = (day, goalId) => !!(monthData()[day] && monthData()[day][goalId]);
+  function showToast(msg) { const el=$('#toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(showToast.t); showToast.t=setTimeout(()=>el.classList.remove('show'),1800); }
+  function render() {
+    $('#monthPicker').value = monthKey(shownMonth);
+    const days = daysIn(shownMonth), total = days * data.goals.length;
+    let done = 0;
+    for (let day=1; day<=days; day++) for (const g of data.goals) if (isDone(day,g.id)) done++;
+    const rate = total ? Math.round(done/total*100) : 0;
+    $('#rate').innerHTML = `${rate}<small>%</small>`;
+    $('#rateBar').style.width = `${rate}%`;
+    $('#doneCount').innerHTML = `${done}<small> 回</small>`;
+    $('#goalCount').innerHTML = `${data.goals.length}<small> 個</small>`;
+    $('#emptyState').hidden = data.goals.length !== 0;
+    const thead = $('#habitTable thead'), tbody = $('#habitTable tbody');
+    thead.innerHTML=''; tbody.innerHTML='';
+    const hr=document.createElement('tr');
+    const corner=document.createElement('th'); corner.textContent='日付'; hr.appendChild(corner);
+    for (const g of data.goals) {
+      const th=document.createElement('th'); th.className='goal-head';
+      const name=document.createElement('button'); name.className='goal-name'; name.textContent=g.name; name.title='タップして目標名を編集';
+      name.addEventListener('click',()=>editGoal(g.id));
+      const count=document.createElement('span'); count.className='goal-count';
+      let n=0; for(let d=1;d<=days;d++) if(isDone(d,g.id)) n++;
+      count.textContent=`${n}/${days}日`;
+      const del=document.createElement('button'); del.className='delete-goal'; del.textContent='削除'; del.setAttribute('aria-label',`${g.name}を削除`); del.addEventListener('click',()=>deleteGoal(g.id));
+      th.append(name,count,del); hr.appendChild(th);
+    }
+    thead.appendChild(hr);
+    const todayKey=monthKey(now);
+    for(let day=1; day<=days; day++) {
+      const date=new Date(shownMonth.getFullYear(),shownMonth.getMonth(),day);
+      const tr=document.createElement('tr'); if(todayKey===monthKey(shownMonth)&&day===now.getDate()) tr.classList.add('today');
+      const dateCell=document.createElement('td');
+      const num=document.createElement('span'); num.className='date-num'; num.textContent=day;
+      const wd=document.createElement('span'); wd.className='weekday'; wd.textContent=weekdays[date.getDay()]+'曜日';
+      dateCell.append(num,wd); tr.appendChild(dateCell);
+      for(const g of data.goals) {
+        const td=document.createElement('td'); td.className='check-cell';
+        const btn=document.createElement('button'); const doneNow=isDone(day,g.id);
+        btn.className='check'+(doneNow?' done':''); btn.textContent=doneNow?'✓':'';
+        btn.setAttribute('aria-label',`${day}日 ${g.name} ${doneNow?'達成済み':'未達成'}`); btn.setAttribute('aria-pressed',String(doneNow));
+        btn.addEventListener('click',()=>{ const m=monthData(); if(!m[day]) m[day]={}; if(m[day][g.id]) delete m[day][g.id]; else m[day][g.id]=true; save(); render(); });
+        td.appendChild(btn); tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+  function editGoal(id) {
+    const g=data.goals.find(x=>x.id===id); if(!g) return;
+    const name=prompt('目標の名前を変更',g.name);
+    if(name===null) return;
+    const clean=name.trim(); if(!clean) { showToast('目標名を空にはできないよ'); return; }
+    g.name=clean; save(); render(); showToast('目標名を変更したよ');
+  }
+  function deleteGoal(id) {
+    const g=data.goals.find(x=>x.id===id); if(!g) return;
+    if(!confirm(`「${g.name}」を削除する？\n各月のチェック記録もこの目標分は削除されます。`)) return;
+    data.goals=data.goals.filter(x=>x.id!==id);
+    for(const m of Object.values(data.months)) for(const d of Object.values(m)) if(d) delete d[id];
+    save(); render(); showToast('目標を削除したよ');
+  }
+  $('#addGoal').addEventListener('click',()=>{
+    const name=prompt('毎日取り組みたい目標は？'); if(name===null) return;
+    const clean=name.trim(); if(!clean) { showToast('目標名を入力してね'); return; }
+    if(data.goals.length>=12) { showToast('目標は12個までにしてね（横幅が広くなるため）'); return; }
+    data.goals.push({id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:clean}); save(); render(); showToast('目標を追加したよ');
+  });
+  $('#prevMonth').addEventListener('click',()=>{ shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()-1,1); render(); });
+  $('#nextMonth').addEventListener('click',()=>{ shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+1,1); render(); });
+  $('#monthPicker').addEventListener('change',e=>{ if(e.target.value) { shownMonth=parseMonth(e.target.value); render(); } });
+  $('#resetMonth').addEventListener('click',()=>{ shownMonth=new Date(now.getFullYear(),now.getMonth(),1); render(); });
+  render();
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
